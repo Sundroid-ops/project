@@ -1,11 +1,17 @@
 package com.demo.health_dekho_app.controller;
 
+import org.apache.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.demo.health_dekho_app.DTO.PolicyRegistrationRequest;
+import com.demo.health_dekho_app.DTO.PolicyRegistrationResponse;
 import com.demo.health_dekho_app.DTO.RegistrationDetailsResponse;
 import com.demo.health_dekho_app.service.PolicyRegistrationService;
 
@@ -28,5 +34,17 @@ public class PolicyRegistrationController {
         return ResponseEntity.ok(
             policyRegistrationService.getRegistrationDetails(productId)
         );
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<PolicyRegistrationResponse> registerPolicy(
+            @RequestBody PolicyRegistrationRequest request) {
+
+        PolicyRegistrationResponse response =
+                policyRegistrationService.registerPolicy(request);
+
+        return ResponseEntity
+                .status(HttpStatus.SC_CREATED)
+                .body(response);
     }
 }
