@@ -26,6 +26,8 @@ import com.demo.health_dekho_app.entity.enums.PaymentMethod;
 import com.demo.health_dekho_app.exception.CustomerNotFoundException;
 import com.demo.health_dekho_app.exception.ProductAlreadyRegisteredException;
 import com.demo.health_dekho_app.exception.ProudctNotFoundOrNotActiveException;
+import com.demo.health_dekho_app.mapper.CustomerPolicyMapper;
+import com.demo.health_dekho_app.mapper.PremiumPaymentMapper;
 import com.demo.health_dekho_app.mapper.RegistrationDetailsMapper;
 import com.demo.health_dekho_app.repository.CustomerPolicyRepository;
 import com.demo.health_dekho_app.repository.CustomerRepository;
@@ -36,24 +38,32 @@ import com.demo.health_dekho_app.repository.PremiumPaymentRepository;
 @Service 
 public class PolicyRegistrationService {
 
-    private final CustomerRepository customerRepository;
-    private final InsuranceProductRepository insuranceProductRepository;
-    private final CustomerPolicyRepository customerPolicyRepository;
-    private final CurrentUserService currentUserService;
-    private final RegistrationDetailsMapper registrationDetailsMapper;
-    private final PremiumPaymentRepository premiumPaymentRepository;
+        private final CustomerRepository customerRepository;
+        private final InsuranceProductRepository insuranceProductRepository;
+        private final CustomerPolicyRepository customerPolicyRepository;
+        private final CurrentUserService currentUserService;
+        private final RegistrationDetailsMapper registrationDetailsMapper;
+        private final PremiumPaymentRepository premiumPaymentRepository;
+        private final CustomerPolicyMapper customerPolicyMapper;
+        private final PremiumPaymentMapper premiumPaymentMapper;
 
+        
+        
     public PolicyRegistrationService(CustomerRepository customerRepository,
-            InsuranceProductRepository insuranceProductRepository, CustomerPolicyRepository customerPolicyRepository,
-            CurrentUserService currentUserService, RegistrationDetailsMapper registrationDetailsMapper,
-            PremiumPaymentRepository premiumPaymentRepository) {
-        this.customerRepository = customerRepository;
-        this.insuranceProductRepository = insuranceProductRepository;
-        this.customerPolicyRepository = customerPolicyRepository;
-        this.currentUserService = currentUserService;
-        this.registrationDetailsMapper = registrationDetailsMapper;
-        this.premiumPaymentRepository = premiumPaymentRepository;
-    }
+                        InsuranceProductRepository insuranceProductRepository,
+                        CustomerPolicyRepository customerPolicyRepository, CurrentUserService currentUserService,
+                        RegistrationDetailsMapper registrationDetailsMapper,
+                        PremiumPaymentRepository premiumPaymentRepository, CustomerPolicyMapper customerPolicyMapper,
+                        PremiumPaymentMapper premiumPaymentMapper) {
+                this.customerRepository = customerRepository;
+                this.insuranceProductRepository = insuranceProductRepository;
+                this.customerPolicyRepository = customerPolicyRepository;
+                this.currentUserService = currentUserService;
+                this.registrationDetailsMapper = registrationDetailsMapper;
+                this.premiumPaymentRepository = premiumPaymentRepository;
+                this.customerPolicyMapper = customerPolicyMapper;
+                this.premiumPaymentMapper = premiumPaymentMapper;
+        }
 
     private int getFrequencyMonths(String frequency) {
 
@@ -103,8 +113,6 @@ public class PolicyRegistrationService {
                 .orElseThrow(() -> new CustomerNotFoundException(
                         "Customer not found"
                 ));
-
-        System.out.println("\nreq : " + request.toString() + "\n");
 
         // 2. Fetch insurance product
         InsuranceProductEntity product =
@@ -177,18 +185,17 @@ public class PolicyRegistrationService {
         PaymentMethod paymentMethod = request.paymentMethod();
 
         // 11. Create policy
-        CustomerPolicyEntity policy = new CustomerPolicyEntity();
-
-        policy.setPolicyNumber(policyNumber);
-        policy.setCustomer(customer);
-        policy.setProduct(product);
-        policy.setStartDate(startDate);
-        policy.setMaturityDate(maturityDate);
-        policy.setPremiumFrequency(premiumFrequency);
-        policy.setPremiumAmount(premiumAmount);
-        policy.setSumInsured(sumInsured);
-        policy.setTotalPremiumPayable(totalPremiumPayable);
-        policy.setStatus("ACTIVE");
+        CustomerPolicyEntity policy = customerPolicyMapper.toEntity(
+                policyNumber,
+                customer,
+                product,
+                startDate,
+                maturityDate,
+                premiumFrequency,
+                premiumAmount,
+                sumInsured,
+                totalPremiumPayable
+        );
 
         // 12. Generate installment schedule
         PremiumInstallmentEntity firstInstallment = null;
@@ -227,14 +234,13 @@ public class PolicyRegistrationService {
                 customerPolicyRepository.save(policy);
 
         // 14. Save initial payment history
-        PremiumPaymentEntity payment = new PremiumPaymentEntity();
-
-        payment.setInstallment(firstInstallment);
-        payment.setTransactionReference(transactionReference());
-        payment.setPaymentDate(OffsetDateTime.now());
-        payment.setAmountPaid(premiumAmount);
-        payment.setPenaltyAmount(BigDecimal.ZERO);
-        payment.setPaymentMethod(paymentMethod);
+        PremiumPaymentEntity payment = premiumPaymentMapper.toEntity(
+                firstInstallment,
+                transactionReference(),
+                OffsetDateTime.now(),
+                premiumAmount,
+                paymentMethod
+        );
 
         premiumPaymentRepository.save(payment);
 
