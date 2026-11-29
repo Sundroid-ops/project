@@ -21,7 +21,7 @@ public class InsuranceProductController {
     }
 
     @GetMapping("/available")
-    public ResponseEntity<List<AvailableProductResponse>> getAvailableProducts(
+    public ResponseEntity<Page<AvailableProductResponse>> getAvailableProducts(
             @RequestParam(defaultValue = "0") int pageNumber, @RequestParam(defaultValue = "10") int pageSize) {
 
         return ResponseEntity.ok(

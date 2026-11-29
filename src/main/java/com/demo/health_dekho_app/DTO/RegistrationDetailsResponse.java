@@ -13,6 +13,9 @@ public record RegistrationDetailsResponse(
     BigDecimal premiumAmount,
     BigDecimal sumInsured,
 
+    Integer minEntryAge,
+    Integer maxEntryAge,
+
     String customerName,
     LocalDate dateOfBirth,
     String phone

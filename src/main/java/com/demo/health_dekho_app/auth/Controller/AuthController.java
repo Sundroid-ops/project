@@ -12,7 +12,6 @@ import com.demo.health_dekho_app.auth.DTO.LoginRequest;
 import com.demo.health_dekho_app.auth.DTO.LoginResponse;
 import com.demo.health_dekho_app.auth.DTO.SignupRequest;
 import com.demo.health_dekho_app.auth.DTO.SignupResponse;
-import com.demo.health_dekho_app.auth.Security.CustomerPrincipal;
 import com.demo.health_dekho_app.auth.Service.AuthService;
 import com.demo.health_dekho_app.auth.Service.CurrentUserService;
 import com.demo.health_dekho_app.auth.Service.CustomerRegistrationService;
@@ -50,16 +49,14 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
-    @GetMapping("/me")
-    public ResponseEntity<?> getCurrentUser() {
+    @GetMapping("/profile")
+    public ResponseEntity<Map<String, String>> getCurrentUser() {
 
-        CustomerPrincipal customer =
-                currentUserService.getCurrentUser();
+        String customerEmail =
+                currentUserService.getCurrentUser().getUsername();
 
         return ResponseEntity.ok(Map.of(
-                "customerId", customer.getId(),
-                "email", customer.getUsername(),
-                "message", "Authentication successful"
+                "email", customerEmail
         ));
     }
 }

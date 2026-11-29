@@ -38,8 +38,10 @@ public class PolicyRegistrationController {
 
     @PostMapping("/register")
     public ResponseEntity<PolicyRegistrationResponse> registerPolicy(
-            @RequestBody PolicyRegistrationRequest request) {
+            @Valid @RequestBody PolicyRegistrationRequest request) {
 
+        System.out.println(request.toString());
+        
         PolicyRegistrationResponse response =
                 policyRegistrationService.registerPolicy(request);
 

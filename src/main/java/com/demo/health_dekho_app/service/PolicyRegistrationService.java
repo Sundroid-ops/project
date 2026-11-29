@@ -79,190 +79,203 @@ public class PolicyRegistrationService {
     }
 
     private String generatePolicyNumber(String policyType) {
+       String prefix = switch (policyType.toUpperCase()) {
+         case "HEALTH" -> "HLT";
+         case "LIFE" -> "LIF";
+         case "MOTOR" -> "MTR";
+         case "TRAVEL" -> "TRV";
+         case "ACCIDENT" -> "ACC";
+         case "CRITICAL_ILLNESS" -> "CRI";
 
-        String prefix = switch (
-                policyType.toUpperCase()
-        ) {
-            case "HEALTH" -> "HLT";
-            case "LIFE" -> "LIF";
-            case "MOTOR" -> "MTR";
-            case "TRAVEL" -> "TRV";
-            default -> throw new RuntimeException(
-                    "Unsupported premium frequency: " + policyType
-            );
-        };
+        default -> "POL";
+    };
 
-        return prefix + "-"
-                + LocalDate.now().getYear()
-                + "-"
-                + UUID.randomUUID();
-    }
+    return prefix + "-" + LocalDate.now().getYear() + "-" + UUID.randomUUID();
+}
 
     public String transactionReference() {
         return "TXN-" + UUID.randomUUID();
     }
 
-    @Transactional
-    public PolicyRegistrationResponse registerPolicy(
-            PolicyRegistrationRequest request) {
 
-        // 1. Get authenticated customer
-        Long customerId = currentUserService.getCurrentUserId();
+        @Transactional
+        public PolicyRegistrationResponse registerPolicy(
+                PolicyRegistrationRequest request) {
 
-        CustomerEntity customer = customerRepository.findById(customerId)
-                .orElseThrow(() -> new CustomerNotFoundException(
-                        "Customer not found"
-                ));
+                // 1. Get authenticated customer
+                Long customerId = currentUserService.getCurrentUserId();
 
-        // 2. Fetch insurance product
-        InsuranceProductEntity product =
-                insuranceProductRepository.findByProductIdAndActiveTrue(request.productId())
-                        .orElseThrow(() -> new RuntimeException(
+                CustomerEntity customer = customerRepository.findById(customerId)
+                        .orElseThrow(() -> new CustomerNotFoundException(
+                                "Customer not found"
+                        ));
+
+                // 2. Fetch active insurance product
+                InsuranceProductEntity product =
+                        insuranceProductRepository.findByProductIdAndActiveTrue(
+                                request.productId()
+                        ).orElseThrow(() -> new RuntimeException(
                                 "Insurance product not found"
                         ));
 
-        // 4. Prevent duplicate registration
-        boolean alreadyRegistered =
-                customerPolicyRepository
-                        .existsByCustomer_CustomerIdAndProduct_ProductId(
-                                customerId,
-                                product.getProductId()
+                // 3. Prevent duplicate registration
+                boolean alreadyRegistered =
+                        customerPolicyRepository
+                                .existsByCustomer_CustomerIdAndProduct_ProductId(
+                                        customerId,
+                                        product.getProductId()
+                                );
+
+                if (alreadyRegistered) {
+                        throw new RuntimeException(
+                                "You have already registered for this product"
+                        );
+                }
+
+                // 4. Validate actual customer age
+                int actualAge = request.customerAge();
+
+                if (actualAge < product.getMinEntryAge()
+                        || actualAge > product.getMaxEntryAge()) {
+
+                        throw new RuntimeException(
+                                "Customer age is outside the eligible age range"
+                        );
+                }
+
+                // 5. Get product details from database
+                int termMonths = product.getTermMonths();
+
+                BigDecimal premiumAmount = product.getPremiumAmount();
+                BigDecimal sumInsured = product.getSumInsured();
+
+                String premiumFrequency =
+                        String.valueOf(product.getPremiumFrequency());
+
+                int frequencyMonths = getFrequencyMonths(premiumFrequency);
+
+                if (termMonths <= 0 || termMonths % frequencyMonths != 0) {
+                        throw new RuntimeException(
+                                "Invalid policy term or premium frequency"
+                        );
+                }
+
+                int installmentCount = termMonths / frequencyMonths;
+
+                // 6. Validate initial payment
+                BigDecimal paymentAmount = request.paymentAmount();
+
+                if (paymentAmount == null ||
+                        paymentAmount.compareTo(BigDecimal.ZERO) <= 0) {
+
+                        throw new IllegalArgumentException(
+                                "Payment amount must be greater than zero"
+                        );
+                }
+
+                if (paymentAmount.compareTo(premiumAmount) > 0) {
+                        throw new IllegalArgumentException(
+                                "Payment amount cannot exceed the first installment premium"
+                        );
+                }
+
+                PaymentMethod paymentMethod = request.paymentMethod();
+
+                if (paymentMethod == null) {
+                        throw new IllegalArgumentException(
+                                "Payment method is required"
+                        );
+                }
+
+                // 7. Calculate policy dates and total premium
+                LocalDate startDate = LocalDate.now();
+
+                LocalDate maturityDate =
+                        startDate.plusMonths(termMonths);
+
+                BigDecimal totalPremiumPayable =
+                        premiumAmount.multiply(
+                                BigDecimal.valueOf(installmentCount)
                         );
 
-        if (alreadyRegistered) {
-            throw new CustomerNotFoundException(
-                    "You have already registered for this product"
-            );
-        }
+                // 8. Generate policy number
+                String policyNumber =
+                        generatePolicyNumber(product.getPolicyType());
 
-        // 5. Validate actual customer age
-        int actualAge = Period.between(
-                customer.getDateOfBirth(),
-                LocalDate.now()
-        ).getYears();
-
-        if (actualAge < product.getMinEntryAge()
-                || actualAge > product.getMaxEntryAge()) {
-
-            throw new RuntimeException(
-                    "Customer age is outside the eligible age range"
-            );
-        }
-
-        // 7. Get product details from database
-        int termMonths = product.getTermMonths();
-
-        BigDecimal premiumAmount = product.getPremiumAmount();
-        BigDecimal sumInsured = product.getSumInsured();
-
-        String premiumFrequency =
-                String.valueOf(product.getPremiumFrequency());
-
-        int frequencyMonths = getFrequencyMonths(premiumFrequency);
-
-        if (termMonths <= 0 || termMonths % frequencyMonths != 0) {
-            throw new RuntimeException(
-                    "Invalid policy term or premium frequency"
-            );
-        }
-
-        int installmentCount = termMonths / frequencyMonths;
-
-        // 8. Calculate policy dates and total premium
-        LocalDate startDate = LocalDate.now();
-        LocalDate maturityDate = startDate.plusMonths(termMonths);
-
-        BigDecimal totalPremiumPayable =
-                premiumAmount.multiply(
-                        BigDecimal.valueOf(installmentCount)
+                // 9. Create policy
+                CustomerPolicyEntity policy = customerPolicyMapper.toEntity(
+                        policyNumber,
+                        customer,
+                        product,
+                        startDate,
+                        maturityDate,
+                        premiumFrequency,
+                        premiumAmount,
+                        sumInsured,
+                        totalPremiumPayable
                 );
 
-        // 9. Generate unique policy number
-        String policyNumber =
-                generatePolicyNumber(product.getPolicyType());
+                // 10. Create only the first installment
 
-        // 10. Simulate first installment payment
-        PaymentMethod paymentMethod = request.paymentMethod();
+                PremiumInstallmentEntity firstInstallment =
+                        new PremiumInstallmentEntity();
 
-        // 11. Create policy
-        CustomerPolicyEntity policy = customerPolicyMapper.toEntity(
-                policyNumber,
-                customer,
-                product,
-                startDate,
-                maturityDate,
-                premiumFrequency,
-                premiumAmount,
-                sumInsured,
-                totalPremiumPayable
-        );
+                firstInstallment.setInstallmentNumber(1);
+                firstInstallment.setDueDate(startDate);
 
-        // 12. Generate installment schedule
-        PremiumInstallmentEntity firstInstallment = null;
+                firstInstallment.setGracePeriodEndDate(
+                        startDate.plusMonths(1)
+                );
 
-        for (int i = 1; i <= 2; i++) {
+                firstInstallment.setScheduledAmount(premiumAmount);
+                firstInstallment.setPaidAmount(paymentAmount);
 
-            LocalDate dueDate = startDate.plusMonths(
-                    (long) (i - 1) * frequencyMonths
-            );
+                if (paymentAmount.compareTo(premiumAmount) == 0) {
+                        firstInstallment.setPaymentStatus(InstallmentStatus.PAID);
+                } else {
+                        firstInstallment.setPaymentStatus(InstallmentStatus.PARTIALLY_PAID);
+                }
 
-            PremiumInstallmentEntity installment =
-                    new PremiumInstallmentEntity();
+                policy.addInstallment(firstInstallment);
 
-            installment.setInstallmentNumber(i);
-            installment.setDueDate(dueDate);
-            installment.setGracePeriodEndDate(
-                    dueDate.plusMonths(1)
-            );
-            installment.setScheduledAmount(premiumAmount);
+                // 11. Save policy with customer
+                CustomerPolicyEntity savedPolicy =
+                        customerPolicyRepository.save(policy);
 
-            // First installment has been paid during registration.
-            if (i == 1) {
-                installment.setPaidAmount(premiumAmount);
-                installment.setPaymentStatus(InstallmentStatus.PAID);
-                firstInstallment = installment;
-            } else {
-                installment.setPaidAmount(BigDecimal.ZERO);
-                installment.setPaymentStatus(InstallmentStatus.PENDING);
-            }
+                // 12. Save initial payment history
+                PremiumPaymentEntity payment =
+                        premiumPaymentMapper.toEntity(
+                                firstInstallment,
+                                transactionReference(),
+                                OffsetDateTime.now(),
+                                paymentAmount,
+                                paymentMethod
+                        );
 
-            policy.addInstallment(installment);
+                premiumPaymentRepository.save(payment);
+
+                System.out.println("\ncompleted : " + true + "\n");
+
+                // 13. Return registration response
+                return new PolicyRegistrationResponse(
+                        savedPolicy.getPolicyId(),
+                        savedPolicy.getPolicyNumber(),
+                        product.getPolicyName(),
+                        product.getPolicyType(),
+                        startDate,
+                        maturityDate,
+                        termMonths,
+                        premiumFrequency,
+                        premiumAmount,
+                        totalPremiumPayable,
+                        sumInsured,
+                        paymentAmount,
+                        paymentMethod.name(),
+                        "SUCCESS",
+                        savedPolicy.getStatus()
+                );
         }
 
-        // 13. Save policy and all installments
-        CustomerPolicyEntity savedPolicy =
-                customerPolicyRepository.save(policy);
-
-        // 14. Save initial payment history
-        PremiumPaymentEntity payment = premiumPaymentMapper.toEntity(
-                firstInstallment,
-                transactionReference(),
-                OffsetDateTime.now(),
-                premiumAmount,
-                paymentMethod
-        );
-
-        premiumPaymentRepository.save(payment);
-
-        // 15. Return response
-        return new PolicyRegistrationResponse(
-                savedPolicy.getPolicyId(),
-                savedPolicy.getPolicyNumber(),
-                product.getPolicyName(),
-                product.getPolicyType(),
-                startDate,
-                maturityDate,
-                termMonths,
-                premiumFrequency,
-                premiumAmount,
-                totalPremiumPayable,
-                sumInsured,
-                premiumAmount,
-                paymentMethod.name(),
-                "SUCCESS",
-                savedPolicy.getStatus()
-        );
-    }
 
     @Transactional
     public RegistrationDetailsResponse getRegistrationDetails(Long productId) {

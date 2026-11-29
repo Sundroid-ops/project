@@ -27,15 +27,13 @@ public class InsuranceProductService {
         this.insuranceProductMapper = insuranceProductMapper;
     }
 
-
     @Transactional 
-    public List<AvailableProductResponse> getAvailableProducts(int pageNumber, int PageSize) {
+    public Page<AvailableProductResponse> getAvailableProducts(int pageNumber, int PageSize) {
 
         Long customerId = currentUserService.getCurrentUserId();
 
         return insuranceProductRepository
                 .findAvailableProducts(customerId, PageRequest.of(pageNumber, PageSize))
-                .map(insuranceProductMapper::toAvailableProductResponse)
-                .getContent();
+                .map(insuranceProductMapper::toAvailableProductResponse);
     }
 }

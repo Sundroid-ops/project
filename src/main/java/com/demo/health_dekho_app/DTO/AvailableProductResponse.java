@@ -7,6 +7,8 @@ public record AvailableProductResponse(
         String productCode,
         String policyName,
         String policyType,
+        Integer minEntryAge,
+        Integer maxEntryAge,
         Integer termMonths,
         BigDecimal sumInsured,
         String premiumFrequency,
