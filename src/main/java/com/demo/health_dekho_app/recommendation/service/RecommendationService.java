@@ -95,13 +95,8 @@ public class RecommendationService {
         requestEntity.setModelVersion("YOUR_MODEL_VERSION");
         requestEntity.setPromptVersion("v1");
 
-        List<AvailableProductResponse> initialProducts =
-                productService.getAvailableProducts(0, 10);
-
-        if (initialProducts.isEmpty()) {
-            aiRecommendationRequestRepository.save(requestEntity);
-            return List.of();
-        }
+        // changed
+        List<AvailableProductResponse> initialProducts = null;
 
         AIRecommendedProductsResponse aiResponse = chatClient.prompt()
                 .system(recommendationPrompt.getSystemPrompt())

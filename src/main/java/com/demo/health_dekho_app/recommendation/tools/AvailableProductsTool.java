@@ -33,6 +33,7 @@ public class AvailableProductsTool {
         pageSize = Math.min(Math.max(pageSize, 1), 10);
         pageNumber = Math.max(pageNumber, 0);
 
-        return productService.getAvailableProducts(pageNumber, pageSize);
+        return null;
+        // productService.getAvailableProducts(pageNumber, pageSize);
     }
 }
