@@ -1,39 +1,50 @@
 package com.demo.health_dekho_app.recommendation.entity;
 
+import java.time.OffsetDateTime;
+
+import com.demo.health_dekho_app.entity.CustomerEntity;
 import com.demo.health_dekho_app.entity.InsuranceProductEntity;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "ai_recommendation_item")
+@Table(name = "policy_recommendations")
 public class AIRecommendationItemEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "recommendation_item_id")
+    @Column(name = "recommendation_id")
     private Long recommendationItemId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(
-        name = "recommendation_request_id",
-        nullable = false
-    )
-    private AIRecommendationRequestEntity recommendationRequest;
+    @JoinColumn(name = "customer_id", nullable = false)
+    private CustomerEntity customer;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id", nullable = false)
     private InsuranceProductEntity product;
 
-    @Column(name = "rank_order", nullable = false)
-    private Integer rankOrder;
+    @Column(name = "customer_goal", length = 500, nullable = false)
+    private String customerGoal;
+
+    @Column(name = "customer_age", nullable = false)
+    private Integer customerAge;
+
+    @Column(name = "ai_model", length = 100, nullable = false)
+    private String aiModel;
 
     @Column(name = "recommendation_reason", nullable = false)
     private String recommendationReason;
 
-    @Column(name = "suitability", nullable = false)
+    @Column(name = "suitability_description", nullable = false)
     private String suitability;
 
-    @Column(name = "selected_for_registration", nullable = false)
-    private Boolean selectedForRegistration = false;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private OffsetDateTime createdAt;
+
+    @PrePersist
+    public void prePersist() {
+        createdAt = OffsetDateTime.now();
+    }
 
     public Long getRecommendationItemId() {
         return recommendationItemId;
@@ -43,12 +54,12 @@ public class AIRecommendationItemEntity {
         this.recommendationItemId = recommendationItemId;
     }
 
-    public AIRecommendationRequestEntity getRecommendationRequest() {
-        return recommendationRequest;
+    public CustomerEntity getCustomer() {
+        return customer;
     }
 
-    public void setRecommendationRequest(AIRecommendationRequestEntity recommendationRequest) {
-        this.recommendationRequest = recommendationRequest;
+    public void setCustomer(CustomerEntity customer) {
+        this.customer = customer;
     }
 
     public InsuranceProductEntity getProduct() {
@@ -59,12 +70,28 @@ public class AIRecommendationItemEntity {
         this.product = product;
     }
 
-    public Integer getRankOrder() {
-        return rankOrder;
+    public String getCustomerGoal() {
+        return customerGoal;
     }
 
-    public void setRankOrder(Integer rankOrder) {
-        this.rankOrder = rankOrder;
+    public void setCustomerGoal(String customerGoal) {
+        this.customerGoal = customerGoal;
+    }
+
+    public Integer getCustomerAge() {
+        return customerAge;
+    }
+
+    public void setCustomerAge(Integer customerAge) {
+        this.customerAge = customerAge;
+    }
+
+    public String getAiModel() {
+        return aiModel;
+    }
+
+    public void setAiModel(String aiModel) {
+        this.aiModel = aiModel;
     }
 
     public String getRecommendationReason() {
@@ -83,12 +110,12 @@ public class AIRecommendationItemEntity {
         this.suitability = suitability;
     }
 
-    public Boolean getSelectedForRegistration() {
-        return selectedForRegistration;
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
     }
 
-    public void setSelectedForRegistration(Boolean selectedForRegistration) {
-        this.selectedForRegistration = selectedForRegistration;
+    public void setCreatedAt(OffsetDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 
     

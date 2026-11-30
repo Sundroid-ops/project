@@ -1,72 +1,103 @@
 package com.demo.health_dekho_app.entity;
 
-import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
-import com.demo.health_dekho_app.entity.enums.CustomerStatus;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
 
-@Entity
-@Table(name = "customer")
+@Entity 
+@Table (name = "customers")
 public class CustomerEntity {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id 
+    @GeneratedValue (strategy = GenerationType.IDENTITY)
+    @Column (name = "customer_id")
     private Long customerId;
 
-    @Column(nullable = false, unique = true)
-    private String email;
+    @Column(name = "customer_name", length = 100, nullable = false)
+    private String customerName;
 
-    @Column(name = "password_hash", nullable = false)
-    private String passwordHash;
-
-    @Column(name = "full_name", nullable = false)
-    private String fullName;
-
-    @Column(name = "date_of_birth")
+    @Column(name = "date_of_birth", nullable = false)
     private LocalDate dateOfBirth;
 
-    @Column(nullable = false, unique = true)
-    private String phone;
+    @Column(name = "email", length = 150, nullable = false)
+    private String email;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private CustomerStatus status;
+    @Column(name = "address", length = 250)
+    private String address;
+
+    @Column(name = "phone_number", length = 15, nullable = false)
+    private String phoneNumber;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
-    @Column(name = "updated_at", nullable = false)
-    private OffsetDateTime updatedAt;
-
     @PrePersist
-    protected void onCreate() {
+    public void prePersist() {
         createdAt = OffsetDateTime.now();
-        updatedAt = createdAt;
     }
 
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = OffsetDateTime.now();
+    public Long getCustomerId() {
+        return customerId;
     }
 
-    public Long getId() { return customerId; }
-    public String getEmail() { return email; }
-    public String getPasswordHash() { return passwordHash; }
-    public String getFullName() { return fullName; }
-    public LocalDate getDateOfBirth() { return dateOfBirth; }
-    public String getPhone() { return phone; }
-    public CustomerStatus getStatus() { return status; }
-
-    public void setCustomerId(Long customer_id){ this.customerId = customer_id; }
-    public void setEmail(String email) { this.email = email; }
-    public void setPasswordHash(String passwordHash) {
-        this.passwordHash = passwordHash;
+    public void setCustomerId(Long customerId) {
+        this.customerId = customerId;
     }
-    public void setFullName(String fullName) { this.fullName = fullName; }
+
+    public String getCustomerName() {
+        return customerName;
+    }
+
+    public void setCustomerName(String customerName) {
+        this.customerName = customerName;
+    }
+
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
+    }
+
     public void setDateOfBirth(LocalDate dateOfBirth) {
         this.dateOfBirth = dateOfBirth;
     }
-    public void setPhone(String phone) { this.phone = phone; }
-    public void setStatus(CustomerStatus status) { this.status = status; }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
+    }
+
+    public String getPhoneNumber() {
+        return phoneNumber;
+    }
+
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+    }
+
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(OffsetDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    
 }

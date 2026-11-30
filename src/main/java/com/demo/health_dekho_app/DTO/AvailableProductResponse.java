@@ -1,6 +1,7 @@
 package com.demo.health_dekho_app.DTO;
 
 import java.math.BigDecimal;
+import com.demo.health_dekho_app.entity.enums.PremiumFrequency;
 
 public record AvailableProductResponse(
         Long productId,
@@ -9,8 +10,9 @@ public record AvailableProductResponse(
         String policyType,
         Integer minEntryAge,
         Integer maxEntryAge,
-        Integer termMonths,
+        Integer policyTermYears,
         BigDecimal sumInsured,
-        String premiumFrequency,
-        BigDecimal premiumAmount
+        PremiumFrequency premiumFrequency,
+        BigDecimal premiumAmount,
+        Boolean active
 ) {}

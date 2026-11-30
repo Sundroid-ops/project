@@ -13,3 +13,7 @@ spring:
       hibernate:
         jdbc:
           time_zone: Asia/Kolkata
+
+app:
+  ai:
+    model: "claude"

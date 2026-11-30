@@ -1,7 +1,5 @@
 package com.demo.health_dekho_app.entity;
 
-import jakarta.persistence.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -9,8 +7,10 @@ import java.util.List;
 
 import com.demo.health_dekho_app.entity.enums.InstallmentStatus;
 
+import jakarta.persistence.*;
+
 @Entity
-@Table(name = "premium_installment")
+@Table(name = "premium_installments")
 public class PremiumInstallmentEntity {
 
     @Id
@@ -31,15 +31,18 @@ public class PremiumInstallmentEntity {
     @Column(name = "grace_period_end_date", nullable = false)
     private LocalDate gracePeriodEndDate;
 
-    @Column(name = "scheduled_amount", nullable = false, precision = 19, scale = 2)
-    private BigDecimal scheduledAmount;
+    @Column(name = "premium_amount", nullable = false, precision = 15, scale = 2)
+    private BigDecimal premiumAmount;
 
-    @Column(name = "paid_amount", nullable = false, precision = 19, scale = 2)
-    private BigDecimal paidAmount = BigDecimal.ZERO;
+    @Column(name = "penalty_amount", precision = 15, scale = 2, nullable = false)
+    private BigDecimal penaltyAmount = BigDecimal.ZERO;
+
+    @Column(name = "amount_paid", nullable = false, precision = 15, scale = 2)
+    private BigDecimal amountPaid = BigDecimal.ZERO;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "payment_status", nullable = false)
-    private InstallmentStatus paymentStatus;
+    @Column(name = "payment_status", length = 20, nullable = false)
+    private InstallmentStatus paymentStatus = InstallmentStatus.PENDING;
 
     @OneToMany(
         mappedBy = "installment",
@@ -92,20 +95,20 @@ public class PremiumInstallmentEntity {
         this.gracePeriodEndDate = gracePeriodEndDate;
     }
 
-    public BigDecimal getScheduledAmount() {
-        return scheduledAmount;
+    public BigDecimal getPremiumAmount() {
+        return premiumAmount;
     }
 
-    public void setScheduledAmount(BigDecimal scheduledAmount) {
-        this.scheduledAmount = scheduledAmount;
+    public void setPremiumAmount(BigDecimal premiumAmount) {
+        this.premiumAmount = premiumAmount;
     }
 
-    public BigDecimal getPaidAmount() {
-        return paidAmount;
+    public BigDecimal getAmountPaid() {
+        return amountPaid;
     }
 
-    public void setPaidAmount(BigDecimal paidAmount) {
-        this.paidAmount = paidAmount;
+    public void setAmountPaid(BigDecimal amountPaid) {
+        this.amountPaid = amountPaid;
     }
 
     public InstallmentStatus getPaymentStatus() {
@@ -122,6 +125,14 @@ public class PremiumInstallmentEntity {
 
     public void setPayments(List<PremiumPaymentEntity> payments) {
         this.payments = payments;
+    }
+
+    public BigDecimal getPenaltyAmount() {
+        return penaltyAmount;
+    }
+
+    public void setPenaltyAmount(BigDecimal penaltyAmount) {
+        this.penaltyAmount = penaltyAmount;
     }
 
     

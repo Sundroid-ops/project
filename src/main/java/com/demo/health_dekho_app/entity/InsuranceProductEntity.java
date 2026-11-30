@@ -2,12 +2,14 @@ package com.demo.health_dekho_app.entity;
 
 import java.math.BigDecimal;
 
+import com.demo.health_dekho_app.entity.enums.PremiumFrequency;
+
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 
 @Entity
-@Table(name = "insurance_product")
+@Table(name = "insurance_products")
 public class InsuranceProductEntity {
 
     @Id
@@ -15,37 +17,38 @@ public class InsuranceProductEntity {
     @Column(name = "product_id")
     private Long productId;
 
-    @Column(name = "product_code", nullable = false, unique = true)
+    @Column(name = "product_code", length = 30, nullable = false, unique = true)
     private String productCode;
 
-    @Column(name = "policy_name", nullable = false)
+    @Column(name = "policy_name", length = 150, nullable = false)
     private String policyName;
 
-    @Column(name = "policy_type", nullable = false)
+    @Column(name = "policy_type", length = 50, nullable = false)
     private String policyType;
 
-    @Column(name = "term_months", nullable = false)
-    private Integer termMonths;
+    @Column(name = "policy_term_years", nullable = false)
+    private Integer policyTermYears;
 
-    @Column(name = "premium_frequency", nullable = false)
-    private String premiumFrequency;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "premium_frequency", length = 20, nullable = false)
+    private PremiumFrequency premiumFrequency;
 
-    @Column(name = "premium_amount", nullable = false)
+    @Column(name = "premium_amount", precision = 15, scale = 2, nullable = false)
     private BigDecimal premiumAmount;
 
-    @Column(name = "sum_insured", nullable = false)
+    @Column(name = "sum_insured", precision = 15, scale = 2, nullable = false)
     private BigDecimal sumInsured;
 
+    @Min(18)
     @Column(name = "min_entry_age", nullable = false)
-    @Min(0)
-    private Integer minEntryAge;
+    private Integer minEntryAge = 18;
 
+    @Max(65)
     @Column(name = "max_entry_age", nullable = false)
-    @Max(100)
-    private Integer maxEntryAge;
+    private Integer maxEntryAge = 65;
 
     @Column(name = "active", nullable = false)
-    private Boolean active;
+    private Boolean active = true;
 
     public Long getProductId() {
         return productId;
@@ -79,20 +82,12 @@ public class InsuranceProductEntity {
         this.policyType = policyType;
     }
 
-    public Integer getTermMonths() {
-        return termMonths;
+    public Integer getPolicyTermYears() {
+        return policyTermYears;
     }
 
-    public void setTermMonths(Integer termMonths) {
-        this.termMonths = termMonths;
-    }
-
-    public String getPremiumFrequency() {
-        return premiumFrequency;
-    }
-
-    public void setPremiumFrequency(String premiumFrequency) {
-        this.premiumFrequency = premiumFrequency;
+    public void setPolicyTermYears(Integer policyTermYears) {
+        this.policyTermYears = policyTermYears;
     }
 
     public BigDecimal getPremiumAmount() {
@@ -135,7 +130,11 @@ public class InsuranceProductEntity {
         this.active = active;
     }
 
-    
+    public PremiumFrequency getPremiumFrequency() {
+        return premiumFrequency;
+    }
 
-    
+    public void setPremiumFrequency(PremiumFrequency premiumFrequency) {
+        this.premiumFrequency = premiumFrequency;
+    }
 }

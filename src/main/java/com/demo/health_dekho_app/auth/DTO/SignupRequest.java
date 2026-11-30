@@ -1,28 +1,28 @@
 package com.demo.health_dekho_app.auth.DTO;
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Past;
-import jakarta.validation.constraints.Size;
-
+import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 
 public record SignupRequest(
 
-    @NotBlank(message = "Full name is required")
-    String fullName,
+        @NotBlank(message = "Customer name is required")
+        @Size(max = 100)
+        String customerName,
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Enter a valid email")
-    String email,
+        @NotNull(message = "Date of birth is required")
+        @Past(message = "Date of birth must be in the past")
+        LocalDate dateOfBirth,
 
-    @NotBlank(message = "Password is required")
-    @Size(min = 8, message = "Password must contain at least 8 characters")
-    String password,
+        @NotBlank(message = "Email is required")
+        @Email(message = "Invalid email format")
+        @Size(max = 150)
+        String email,
 
-    @Past(message = "Date of birth must be in the past")
-    LocalDate dob,
+        @Size(max = 250)
+        String address,
 
-    String phone
+        @NotBlank(message = "Phone number is required")
+        @Size(max = 15)
+        String phoneNumber
 
 ) {}

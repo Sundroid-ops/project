@@ -4,7 +4,12 @@ spring:
   profiles:
     active: ${SPRING_ACTIVE_PROFILES:dev}
 
+app:
+  insurance:
+    admin:
+      password: ${INSURANCE_ADMIN_PASSWORD:admin}
+
 security:
   jwt:
-    secret: x7Kp9mQ2vL5nR8sT1wY4aBcDeFgHiJkLmNoPqRsTuVw=
+    secret: ${JWT_SECRET:x7Kp9mQ2vL5nR8sT1wY4aBcDeFgHiJkLmNoPqRsTuVw=}
     expiration-ms: 86400000

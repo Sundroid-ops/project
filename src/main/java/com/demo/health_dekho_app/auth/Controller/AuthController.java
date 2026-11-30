@@ -14,32 +14,21 @@ import com.demo.health_dekho_app.auth.DTO.SignupRequest;
 import com.demo.health_dekho_app.auth.DTO.SignupResponse;
 import com.demo.health_dekho_app.auth.Service.AuthService;
 import com.demo.health_dekho_app.auth.Service.CurrentUserService;
-import com.demo.health_dekho_app.auth.Service.CustomerRegistrationService;
+import com.demo.health_dekho_app.auth.Service.CustomerService;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthService authService;
-    private final CustomerRegistrationService customerRegistrationService;
+    private final CustomerService customerService;
     private final CurrentUserService currentUserService;
 
-    public AuthController(AuthService authService, CustomerRegistrationService customerRegistrationService, CurrentUserService currentUserService) {
+    public AuthController(AuthService authService, CustomerService customerService,
+            CurrentUserService currentUserService) {
         this.authService = authService;
-        this.customerRegistrationService = customerRegistrationService;
+        this.customerService = customerService;
         this.currentUserService = currentUserService;
-    }
-
-    @PostMapping("/signup")
-    public ResponseEntity<SignupResponse> signup(
-            @Valid @RequestBody SignupRequest request) {
-
-        SignupResponse response =
-                customerRegistrationService.signup(request);
-
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(response);
     }
 
     @PostMapping("/login")
@@ -49,14 +38,23 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
-    @GetMapping("/profile")
-    public ResponseEntity<Map<String, String>> getCurrentUser() {
+    @PostMapping("/signup")
+    public ResponseEntity<SignupResponse> signup(
+        @Valid @RequestBody SignupRequest request) {
 
-        String customerEmail =
-                currentUserService.getCurrentUser().getUsername();
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(customerService.registerCustomer(request));
+    }
+    
+    @GetMapping("/me")
+    public Map<String, Object> getCurrentUser() {
 
-        return ResponseEntity.ok(Map.of(
-                "email", customerEmail
-        ));
+        Long customerId = currentUserService.getCurrentCustomerId();
+        String email = currentUserService.getCurrentCustomerEmail();
+
+        return Map.of(
+                "customerId", customerId,
+                "email", email
+        );
     }
 }

@@ -31,11 +31,11 @@ public class CustomerPolicyService {
     @Transactional
     public List<CustomerPolicyResponse> getDashboard() {
 
-        Long customerId = currentUserService.getCurrentUserId();
+        Long customerId = currentUserService.getCurrentCustomerId();
 
         List<CustomerPolicyEntity> policies =
                 customerPolicyRepository
-                    .findAllByCustomer_IdOrderByCreatedAtDesc(customerId);
+                    .findAllByCustomer_CustomerIdOrderByCreatedAtDesc(customerId);
 
         List<CustomerPolicyResponse> policyResponses =
                 policies.stream()

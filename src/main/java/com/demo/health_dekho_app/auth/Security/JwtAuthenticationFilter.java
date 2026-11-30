@@ -1,15 +1,14 @@
 package com.demo.health_dekho_app.auth.Security;
 
-import io.jsonwebtoken.JwtException;
-
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -19,22 +18,17 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
-    private final CustomUserDetailsService userDetailsService;
 
-    public JwtAuthenticationFilter(
-            JwtService jwtService,
-            CustomUserDetailsService userDetailsService) {
-
+    public JwtAuthenticationFilter(JwtService jwtService) {
         this.jwtService = jwtService;
-        this.userDetailsService = userDetailsService;
     }
 
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
-            FilterChain filterChain)
-            throws ServletException, IOException {
+            FilterChain filterChain
+    ) throws ServletException, IOException {
 
         String authHeader = request.getHeader("Authorization");
 
@@ -46,41 +40,27 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7);
 
         try {
-            Long customerId = Long.valueOf(
-                    jwtService.extractSubject(token)
-            );
+            Claims claims = jwtService.extractAllClaims(token);
 
-            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+            Long customerId = claims.get("customerId", Long.class);
+            String email = claims.getSubject();
 
-                CustomerPrincipal customer =
-                        userDetailsService.loadUserById(customerId);
-
-                if (jwtService.isTokenValid(token, customer.getId())) {
-
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(
-                                    customer,
-                                    null,
-                                    customer.getAuthorities()
-                            );
-
-                    authentication.setDetails(
-                            new WebAuthenticationDetailsSource()
-                                    .buildDetails(request)
+            var authentication =
+                    new UsernamePasswordAuthenticationToken(
+                            new AuthenticatedCustomer(customerId, email),
+                            null,
+                            AuthorityUtils.NO_AUTHORITIES
                     );
 
-                    SecurityContextHolder.getContext()
-                            .setAuthentication(authentication);
-                }
-            }
+            SecurityContextHolder.getContext()
+                    .setAuthentication(authentication);
 
-        } catch (JwtException | IllegalArgumentException ex) {
-            SecurityContextHolder.clearContext();
-        } catch (org.springframework.security.core.userdetails
-                .UsernameNotFoundException ex) {
+        } catch (Exception ex) {
             SecurityContextHolder.clearContext();
         }
 
         filterChain.doFilter(request, response);
     }
+
+    public record AuthenticatedCustomer(Long customerId, String email) {}
 }

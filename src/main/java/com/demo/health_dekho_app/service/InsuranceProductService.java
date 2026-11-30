@@ -28,7 +28,7 @@ public class InsuranceProductService {
     @Transactional 
     public Page<AvailableProductResponse> getAvailableProducts(int pageNumber, int PageSize) {
 
-        Long customerId = currentUserService.getCurrentUserId();
+        Long customerId = currentUserService.getCurrentCustomerId();
 
         return insuranceProductRepository
                 .findAvailableProducts(customerId, PageRequest.of(pageNumber, PageSize))

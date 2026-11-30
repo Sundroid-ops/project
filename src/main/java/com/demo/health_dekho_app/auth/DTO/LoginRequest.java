@@ -5,11 +5,11 @@ import jakarta.validation.constraints.NotBlank;
 
 public record LoginRequest(
 
-    @NotBlank(message = "Customer Email ID cannot be empty")
-    @Email(message = "Customer Email is invalid")
-    String email,
+        @NotBlank(message = "Email is required")
+        @Email(message = "Invalid email format")
+        String email,
 
-    @NotBlank(message = "Customer Password cannot be empty")
-    String password
+        @NotBlank(message = "Password is required")
+        String password
 
 ) {}
